@@ -13,6 +13,7 @@ import { ApprovedRequests } from "../ApprovedRequests";
 import { HolidayCalendar } from "../HolidayCalendar";
 import { HolidayHistory } from "../HolidayHistory";
 import { PlanAhead } from "../PlanAhead";
+import { getGreeting } from "./greeting";
 
 export function User() {
     const [user, setUser] = useState<UserViewPage | null>(null);
@@ -87,8 +88,8 @@ export function User() {
             <main className="w-100 p-16" key={reloadKey}>
                 {activeTab === "home" ? (
                     <>
-                        <h1>Good Morning, {user?.name}</h1>
-
+                        <h1>{getGreeting()}, {user?.name}</h1>
+                        
                         {user?.end_date && (
                             <p className="main-holiday-notice">
                                 Your employment ends on {String(user.end_date)}. Holiday can be requested until that day,
