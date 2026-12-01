@@ -38,6 +38,9 @@ services:
       # the first admin (system owner), created on startup if the db has no admin yet
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@be.dk}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      # a default employee account, created on startup if the email is not already in use
+      USER_EMAIL: ${USER_EMAIL:-user@be.dk}
+      USER_PASSWORD: ${USER_PASSWORD:-user}
     ports:
       - "5232:8080"
     volumes:

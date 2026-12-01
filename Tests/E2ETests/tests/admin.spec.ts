@@ -1,13 +1,54 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Admin Log In and routing', async ({ page }) => {
-    await page.goto('/');
-    await page.getByPlaceholder('Enter email').fill('admin@be.dk');
-    await page.getByPlaceholder('Enter Password').fill('admin');
-    await page.getByRole('button', {name: 'Log in'}).click();
+test.describe('Admin Log In and actions', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await page.getByPlaceholder('Enter email').fill('admin@be.dk');
+        await page.getByPlaceholder('Enter Password').fill('admin');
+        await page.getByRole('button', { name: 'Log in' }).click();
 
-    await expect(page).toHaveURL(/.*admin_page/);
-    await expect(
-        page.getByRole('heading', {name: 'Admin Page'})
-    ).toBeVisible();
-})
+        await expect(page).toHaveURL(/.*admin_page/);
+    });
+
+    test('admin can reach the admin page', async ({ page }) => {
+        await expect(
+            page.getByRole('heading', { name: 'Admin Page' })
+        ).toBeVisible();
+    });
+
+    test('loads the users table', async ({ page }) => {
+        const usersTable = page.getByRole('table');
+
+        await expect(usersTable).toBeVisible();
+        await expect(usersTable.getByRole('columnheader')).toHaveText([
+            'Name',
+            'Email',
+            'Role',
+            'Start date',
+            'Last working day',
+            'Actions',
+        ]);
+        await expect(usersTable.getByRole('row')).toHaveCount(3); // header + system owner + including the newly created user
+        await expect(usersTable.getByRole('row').nth(1)).toContainText('System owner');
+        await expect(usersTable.getByRole('row').nth(1)).toContainText('admin@be.dk');
+    });
+
+    test('admin can create an employee user', async ({ page }) => {
+        const uniqueId = `TestUser-${Date.now()}`;
+        const name = `E2E User ${uniqueId}`;
+        const email = `e2e-${uniqueId}@example.com`;
+        const usersTable = page.getByRole('table');
+
+        await page.getByRole('button', { name: 'Create User' }).click();
+        await expect(page.getByRole('heading', { name: 'Create New User' })).toBeVisible();
+        await page.getByPlaceholder('Enter name').fill(name);
+        await page.getByPlaceholder('Enter email').fill(email);
+        await page.getByPlaceholder('Enter password').fill('TestPassword123!');
+        await page.getByRole('button', { name: 'Submit' }).click();
+
+        const createdUserRow = usersTable.getByRole('row').filter({ hasText: email });
+        await expect(createdUserRow).toBeVisible();
+        await expect(createdUserRow).toContainText(name);
+        await expect(createdUserRow).toContainText('User');
+    });
+});
