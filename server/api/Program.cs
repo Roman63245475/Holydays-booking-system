@@ -94,3 +94,6 @@ app.UseSwaggerUi();
 app.UseSession();
 app.MapControllers();
 app.Run();
+
+// lets the integration tests (WebApplicationFactory<Program>) see the Program class created by the top-level statements
+public partial class Program { }
