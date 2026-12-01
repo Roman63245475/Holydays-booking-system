@@ -86,6 +86,25 @@ using (var scope = app.Services.CreateScope())
         User admin = new User("System owner", admin_email, admin_password, Role.Admin, today);
         await scope.ServiceProvider.GetRequiredService<UserService>().create_user(admin, null);
     }
+
+    // a default employee account for local development and E2E tests
+    string user_email = builder.Configuration["USER_EMAIL"] ?? "user@be.dk";
+    string user_password = builder.Configuration["USER_PASSWORD"] ?? "user";
+    if (!scoped_db.users.Any(u => u.email == user_email))
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        User user = new User("user", user_email, user_password, Role.User, today);
+        Schedule schedule = new Schedule
+        {
+            effective_from = today,
+            monday_start = new TimeOnly(8, 0), monday_end = new TimeOnly(15, 30),
+            tuesday_start = new TimeOnly(8, 0), tuesday_end = new TimeOnly(15, 30),
+            wednesday_start = new TimeOnly(8, 0), wednesday_end = new TimeOnly(15, 30),
+            thursday_start = new TimeOnly(8, 0), thursday_end = new TimeOnly(15, 30),
+            friday_start = new TimeOnly(8, 0), friday_end = new TimeOnly(15, 0)
+        };
+        await scope.ServiceProvider.GetRequiredService<UserService>().create_user(user, schedule);
+    }
 }
 
 app.UseCors("React");

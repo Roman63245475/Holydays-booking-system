@@ -5,8 +5,8 @@ test.describe('Login and role routing', () => {
     test('valid employee credentials reach the employee page', async ({page}) => {
         await page.goto('/');
 
-        await page.getByPlaceholder('Enter email').fill('test@testy.com');
-        await page.getByPlaceholder('Enter Password').fill('12345678');
+        await page.getByPlaceholder('Enter email').fill('user@be.dk');
+        await page.getByPlaceholder('Enter Password').fill('user');
         await page.getByRole('button', {name: 'Log in'}).click();
 
         await expect(page).toHaveURL(/.*user_page/);
