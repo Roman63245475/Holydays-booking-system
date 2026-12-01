@@ -87,12 +87,15 @@ using (var scope = app.Services.CreateScope())
         await scope.ServiceProvider.GetRequiredService<UserService>().create_user(admin, null);
     }
 
-    // a default employee account for local development and E2E tests
+    // a default employee account for local development and E2E tests.
+    // not in the integration tests ("Testing"): its first history would move the simulated "today" there
     string user_email = builder.Configuration["USER_EMAIL"] ?? "user@be.dk";
     string user_password = builder.Configuration["USER_PASSWORD"] ?? "user";
-    if (!scoped_db.users.Any(u => u.email == user_email))
+    if (!app.Environment.IsEnvironment("Testing") && !scoped_db.users.Any(u => u.email == user_email))
     {
-        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        // same start date as a user created by the admin (POST /create): the real date kept inside the open
+        // (not yet accrued) month, so the user is not left behind when the time simulator is ahead
+        DateOnly today = await scope.ServiceProvider.GetRequiredService<CurrentDateService>().get_new_user_start_date();
         User user = new User("user", user_email, user_password, Role.User, today);
         Schedule schedule = new Schedule
         {
