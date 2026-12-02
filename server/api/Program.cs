@@ -10,7 +10,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("React", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins("http://localhost:3000", "http://localhost:3001")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();

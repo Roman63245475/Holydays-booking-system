@@ -1,6 +1,8 @@
 import {CalendarClient, DayOffClient, LoginClient, RequestClient, RuleSetClient, TimeClient, TransferClient, UserClient} from "./Api";
 
-const baseUrl = "http://localhost:5232";
+// Keep the isolated E2E stack on its own API port so it can run beside local dev.
+const apiPort = window.location.port === "3001" ? "5233" : "5232";
+const baseUrl = `${window.location.protocol}//${window.location.hostname}:${apiPort}`;
 
 // credentials: "include" sends the session cookie with every request
 const http = {
