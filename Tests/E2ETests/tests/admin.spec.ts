@@ -28,8 +28,6 @@ test.describe('Admin Log In and actions', () => {
             'Last working day',
             'Actions',
         ]);
-        // Other tests may create users while this test is running, so assert the
-        // seeded accounts rather than relying on a fixed row count or row order.
         const adminRow = usersTable.getByRole('row').filter({ hasText: 'admin@e2e.test' });
         const employeeRow = usersTable.getByRole('row').filter({ hasText: 'user@e2e.test' });
 

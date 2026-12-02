@@ -24,6 +24,7 @@ services:
       TZ: Europe/Copenhagen
       ADMIN_EMAIL: admin@e2e.test
       ADMIN_PASSWORD: e2e-admin-password
+      SEED_E2E_EMPLOYEE: "true"
       USER_EMAIL: user@e2e.test
       USER_PASSWORD: e2e-user-password
     ports:
