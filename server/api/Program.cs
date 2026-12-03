@@ -10,7 +10,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("React", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins("http://localhost:3000", "http://localhost:3001")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -87,26 +87,28 @@ using (var scope = app.Services.CreateScope())
         await scope.ServiceProvider.GetRequiredService<UserService>().create_user(admin, null);
     }
 
-    // a default employee account for local development and E2E tests.
-    // not in the integration tests ("Testing"): its first history would move the simulated "today" there
-    string user_email = builder.Configuration["USER_EMAIL"] ?? "user@be.dk";
-    string user_password = builder.Configuration["USER_PASSWORD"] ?? "user";
-    if (!app.Environment.IsEnvironment("Testing") && !scoped_db.users.Any(u => u.email == user_email))
+    // The E2E stack opts in to a default employee for login tests. Keep integration tests isolated.
+    if (!app.Environment.IsEnvironment("Testing") &&
+        builder.Configuration.GetValue<bool>("SEED_E2E_EMPLOYEE"))
     {
-        // same start date as a user created by the admin (POST /create): the real date kept inside the open
-        // (not yet accrued) month, so the user is not left behind when the time simulator is ahead
-        DateOnly today = await scope.ServiceProvider.GetRequiredService<CurrentDateService>().get_new_user_start_date();
-        User user = new User("user", user_email, user_password, Role.User, today);
-        Schedule schedule = new Schedule
+        string user_email = builder.Configuration["USER_EMAIL"] ?? "user@e2e.test";
+        string user_password = builder.Configuration["USER_PASSWORD"] ?? "e2e-user-password";
+        if (!scoped_db.users.Any(u => u.email == user_email))
         {
-            effective_from = today,
-            monday_start = new TimeOnly(8, 0), monday_end = new TimeOnly(15, 30),
-            tuesday_start = new TimeOnly(8, 0), tuesday_end = new TimeOnly(15, 30),
-            wednesday_start = new TimeOnly(8, 0), wednesday_end = new TimeOnly(15, 30),
-            thursday_start = new TimeOnly(8, 0), thursday_end = new TimeOnly(15, 30),
-            friday_start = new TimeOnly(8, 0), friday_end = new TimeOnly(15, 0)
-        };
-        await scope.ServiceProvider.GetRequiredService<UserService>().create_user(user, schedule);
+            // Match the start date used when an admin creates an employee, even if the simulator is ahead.
+            DateOnly today = await scope.ServiceProvider.GetRequiredService<CurrentDateService>().get_new_user_start_date();
+            User user = new User("user", user_email, user_password, Role.User, today);
+            Schedule schedule = new Schedule
+            {
+                effective_from = today,
+                monday_start = new TimeOnly(8, 0), monday_end = new TimeOnly(15, 30),
+                tuesday_start = new TimeOnly(8, 0), tuesday_end = new TimeOnly(15, 30),
+                wednesday_start = new TimeOnly(8, 0), wednesday_end = new TimeOnly(15, 30),
+                thursday_start = new TimeOnly(8, 0), thursday_end = new TimeOnly(15, 30),
+                friday_start = new TimeOnly(8, 0), friday_end = new TimeOnly(15, 0)
+            };
+            await scope.ServiceProvider.GetRequiredService<UserService>().create_user(user, schedule);
+        }
     }
 }
 

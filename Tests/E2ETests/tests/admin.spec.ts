@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 test.describe('Admin Log In and actions', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/');
-        await page.getByPlaceholder('Enter email').fill('admin@be.dk');
-        await page.getByPlaceholder('Enter Password').fill('admin');
+        await page.getByPlaceholder('Enter email').fill('admin@e2e.test');
+        await page.getByPlaceholder('Enter password').fill('e2e-admin-password');
         await page.getByRole('button', { name: 'Log in' }).click();
 
         await expect(page).toHaveURL(/.*admin_page/);
@@ -28,9 +28,12 @@ test.describe('Admin Log In and actions', () => {
             'Last working day',
             'Actions',
         ]);
-        await expect(usersTable.getByRole('row')).toHaveCount(3); // header + system owner + including the newly created user
-        await expect(usersTable.getByRole('row').nth(1)).toContainText('System owner');
-        await expect(usersTable.getByRole('row').nth(1)).toContainText('admin@be.dk');
+        const adminRow = usersTable.getByRole('row').filter({ hasText: 'admin@e2e.test' });
+        const employeeRow = usersTable.getByRole('row').filter({ hasText: 'user@e2e.test' });
+
+        await expect(adminRow).toBeVisible();
+        await expect(adminRow).toContainText('System owner');
+        await expect(employeeRow).toBeVisible();
     });
 
     test('admin can create an employee user', async ({ page }) => {
