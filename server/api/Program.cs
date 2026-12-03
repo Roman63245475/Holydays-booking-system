@@ -87,14 +87,16 @@ using (var scope = app.Services.CreateScope())
         await scope.ServiceProvider.GetRequiredService<UserService>().create_user(admin, null);
     }
 
-    // The E2E stack opts in to a default employee for login tests. Normal environments do not seed one.
-    if (builder.Configuration.GetValue<bool>("SEED_E2E_EMPLOYEE"))
+    // The E2E stack opts in to a default employee for login tests. Keep integration tests isolated.
+    if (!app.Environment.IsEnvironment("Testing") &&
+        builder.Configuration.GetValue<bool>("SEED_E2E_EMPLOYEE"))
     {
         string user_email = builder.Configuration["USER_EMAIL"] ?? "user@e2e.test";
         string user_password = builder.Configuration["USER_PASSWORD"] ?? "e2e-user-password";
         if (!scoped_db.users.Any(u => u.email == user_email))
         {
-            DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+            // Match the start date used when an admin creates an employee, even if the simulator is ahead.
+            DateOnly today = await scope.ServiceProvider.GetRequiredService<CurrentDateService>().get_new_user_start_date();
             User user = new User("user", user_email, user_password, Role.User, today);
             Schedule schedule = new Schedule
             {
@@ -116,3 +118,6 @@ app.UseSwaggerUi();
 app.UseSession();
 app.MapControllers();
 app.Run();
+
+// lets the integration tests (WebApplicationFactory<Program>) see the Program class created by the top-level statements
+public partial class Program { }
