@@ -13,6 +13,6 @@ export function formatCreatedAt(value?: Date | string): string {
     return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
 }
 
-export function formatHours(hours?: number): string {
+export function formatHours(hours?: number | null): string {
     return hours === undefined || hours === null ? "—" : `${hours.toFixed(2)} h`;
 }

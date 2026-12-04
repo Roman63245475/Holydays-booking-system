@@ -45,7 +45,7 @@ export function HolidayCalendar({ title = "Holiday Calendar" }: { title?: string
 
     useEffect(() => {
         let cancelled = false;
-        calendarApi.get_month(year, month)
+        calendarApi.get_month({year, month})
             .then((result) => {
                 if (cancelled) return;
                 const today = String(result.today ?? "");

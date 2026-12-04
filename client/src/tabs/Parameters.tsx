@@ -143,8 +143,8 @@ export function Parameters() {
             setCurrentPreset(current.preset ?? "");
             setLoadedWeek(current.standard_week);
             // the new rules start on the 1st of the next month by default, the admin can pick another month.
-            // the generated type expects a Date, but the backend sends and reads DateOnly as a "YYYY-MM-DD" string
-            setRuleset({...current, effective_from: firstOfNextMonth() as unknown as Date});
+            // the backend sends and reads DateOnly as a "YYYY-MM-DD" string
+            setRuleset({...current, effective_from: firstOfNextMonth()});
             setEdited(false);
         } catch (err) {
             setMessage({text: "Failed to load the current rules", error: true});
@@ -163,7 +163,7 @@ export function Parameters() {
     // so effective_from is always a valid "YYYY-MM-01"
     function setEffectiveFrom(year: number, month: number) {
         const value = `${year}-${String(month).padStart(2, "0")}-01`;
-        setRuleset(prev => prev ? {...prev, effective_from: value as unknown as Date} : prev);
+        setRuleset(prev => prev ? {...prev, effective_from: value} : prev);
     }
 
     async function handleSubmit(e: React.FormEvent) {

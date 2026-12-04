@@ -28,7 +28,7 @@ export function PlanAhead({ initialDate }: { initialDate?: string }) {
     useEffect(() => {
         if (!date) return;
         let cancelled = false;
-        userApi.projected_balance(date)
+        userApi.projected_balance({date})
             .then((r) => {
                 if (cancelled) return;
                 setResult(r);

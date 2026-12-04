@@ -2,7 +2,8 @@ import "../index.css";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { userApi } from "@/api/client.ts";
-import { ApiException, Role, type ScheduleDTO, type UserDetailsDTO } from "@/api/Api.ts";
+import { Role, type ScheduleDTO, type UserDetailsDTO } from "@/api/Api.ts";
+import { ApiError } from "@/api/client.ts";
 import { errorText } from "@/api/errors.ts";
 import { HolidayBalance } from "@/HolidayBalance.tsx";
 import { HolidayHistory } from "@/HolidayHistory.tsx";
@@ -43,7 +44,7 @@ export function UserDetails() {
         userApi.get_user_details(id)
             .then(setUser)
             .catch((reason) => {
-                if (reason instanceof ApiException && reason.status === 401) {
+                if (reason instanceof ApiError && reason.status === 401) {
                     navigate("/");
                     return;
                 }

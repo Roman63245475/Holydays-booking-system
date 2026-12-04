@@ -89,7 +89,7 @@ export function HolidaysTab() {
 
     async function loadDaysOff() {
         try {
-            setDaysOff(await dayOffApi.get_days_off(year));
+            setDaysOff(await dayOffApi.get_days_off({year}));
             setError(null);
         } catch (err) {
             setError("Failed to load the holidays");
@@ -102,7 +102,7 @@ export function HolidaysTab() {
         setLoadMessage(null);
         try {
             // the backend skips dates that already are days off, so loading a year twice adds nothing new
-            const added = await dayOffApi.add_danish_holidays(year);
+            const added = await dayOffApi.add_danish_holidays({year});
             setLoadMessage({
                 text: added.length === 0
                     ? `The Danish public holidays of ${year} are already added`
