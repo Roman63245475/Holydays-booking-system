@@ -2,7 +2,7 @@
 
 A web application for managing employee holiday balances and requests. Employees can view their holiday information, request or cancel leave, and request a transfer of unused hours. The accountant and system owner have workflows for reviewing requests and managing employee information. The application includes a simulated calendar so holiday accrual and request rules can be tested across dates.
 
-> **Deployment and assessment evidence:** the repository does not currently contain a confirmed public deployment URL or Lighthouse before/after screenshots. The evidence section below has explicit placeholders for the real links and files. Replace them before submitting; no live links or measurements are assumed here.
+> **Deployment and assessment evidence:** the repository does not currently contain a confirmed public deployment URL. The deployment section below has explicit placeholders for the real links. Replace them before submitting; no live links or measurements are assumed here.
 
 ## Contents
 
@@ -207,26 +207,69 @@ End: the testing issues are done; "log in as accountant" was closed as not plann
 
 ## Sustainability
 
-Record before-and-after Lighthouse results for the same deployed/local page, device profile, and Lighthouse settings. Include screenshots and briefly explain changes made in response to the first audit. Do not enter scores until you have captured the actual reports.
+We measured the client with Lighthouse (Chrome DevTools, mobile profile) on the same page, `/admin_page`, against the local Docker Compose stack, improved what the first audit pointed at, and measured the same page again.
 
-| Audit | Evidence |
-| --- | --- |
-| Before improvements | _Add screenshot link, e.g. `docs/evidence/lighthouse-before.png`, and the date captured._ |
-| After improvements | _Add screenshot link, e.g. `docs/evidence/lighthouse-after.png`, and the date captured._ |
+### Before
 
-**Changes made from the audit:** _Summarize measured issues and the specific improvements made. If no sustainability-focused changes were made, state that accurately._
+Page: `/admin_page` (system owner, user management).
+
+![Lighthouse before: Performance 55](docs/lighthouse/before-admin-page.png)
+
+### What the first audit showed
+
+Performance was 55, with First Contentful Paint, Largest Contentful Paint and Speed Index all at about 11 seconds, while Total Blocking Time (60 ms) and layout shift (0.045) were already fine. So the page was not slow to run, it was slow to *appear*: `index.html` only contains an empty `<div id="root">`, and nothing could be drawn before the browser had downloaded and parsed one JavaScript file of about 417 KB. That file contained the code of every page of every role, so an employee also downloaded the system owner's and the accountant's pages. In addition, the client container bundled the JavaScript on the first request after starting, instead of serving a finished build.
+
+### What we changed
+
+1. Lazy loading of the role pages (`client/src/frontend.tsx`): the system owner, employee, accountant and user details pages are loaded with `React.lazy` and `Suspense`. Each user downloads only the code of the page they open; the log in page, where every visit starts, stays in the main bundle.
+2. Ahead-of-time production build with code splitting (`client/Dockerfile`): the client is now built when the Docker image is built (`bun build --target=bun --production --splitting`), minified and split into one file per lazily loaded page. The container serves the finished files, nothing is bundled at runtime.
+
+Measured JavaScript downloaded per page, in Chromium against the Docker container:
+
+| Page | Before | After | Difference |
+| --- | --- | --- | --- |
+| `/` (log in) | 417 KB | 320 KB | −23 % |
+| `/admin_page` | 417 KB | 344 KB | −17 % |
+| `/user_page` | 417 KB | 353 KB | −15 % |
+
+Less data per visit means less network traffic and less work for the user's device on every page load, which is the sustainability gain; the faster first paint is the user-visible one.
+
+### After
+
+Page: `/admin_page` (system owner, user management), the same page as before.
+
+![Lighthouse after: Performance 83](docs/lighthouse/after-admin-page.png)
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Performance | 55 | **83** |
+| First Contentful Paint | 10.8 s | **2.6 s** |
+| Largest Contentful Paint | 11.0 s | **3.8 s** |
+| Speed Index | 10.8 s | **2.6 s** |
+| Total Blocking Time | 60 ms | 0 ms |
+| Cumulative Layout Shift | 0.045 | 0.095 |
+| Accessibility / Best Practices / SEO | 87 / 100 / 82 | 87 / 100 / 82 |
+
+The page now appears about four times faster: the first content is painted after 2.6 s instead of 10.8 s, and the Performance score went from 55 to 83. Accessibility, Best Practices and SEO did not change, as expected, because the changes only affected how the JavaScript is built and loaded. Cumulative Layout Shift went up slightly (0.045 to 0.095) but stays in the "good" range (below 0.1); a likely cause is the short "Loading…" placeholder that is replaced by the page once its code has arrived.
+
+The after audit was run with a newer Lighthouse version (it also shows the new "Agentic Browsing" category), and Lighthouse scores vary a little between runs, so the exact numbers should be read as an indication; the size of the improvement in the paint metrics is far larger than that variation.
+
+### Next steps
+
+- Serve the JavaScript and CSS compressed (gzip or brotli): the main bundle would shrink by roughly 70 %.
+- Send long-lived cache headers for the hashed bundle files, so repeat visits download no JavaScript at all.
+- Fix the remaining Accessibility and SEO findings (for example a page description meta tag).
 
 ## Known limitations and further work
 
 - No deployed client or API URL is documented yet; add verified links when deployment is available.
-- The repository does not yet include the requested Lighthouse evidence. Capture and add the real screenshots and dates.
 - The E2E tests currently use fixed test credentials. They are isolated and disposable, but a CI workflow should provision the test stack and ensure secrets/artifacts are handled appropriately.
 - `Tests/E2ETests/tests/example.spec.ts` is the Playwright starter example and visits `playwright.dev`; remove it or replace it with an application test so the E2E suite focuses on this product and does not depend on an external site.
 - The current browser-to-API port mapping uses the UI port (`3000` / `3001`) to choose an API port (`5232` / `5233`). A configurable API base URL would be cleaner for staging and production deployments.
 - Add authorization tests for every sensitive endpoint and each role, including cross-user access attempts.
 - Add a GitHub Actions workflow (missed requirement, see [Continuous integration](#continuous-integration-github-actions)) that runs the .NET, frontend and Playwright tests on every push to `main` and on pull requests towards `main`.
 - Review production session-cookie settings, CORS origins, secret management, and database backup/restore procedures before a public deployment.
-- Capture Lighthouse audits, address measured accessibility/performance/resource issues, and document the before/after results.
+- Serve the client compressed with cache headers and fix the remaining Lighthouse accessibility/SEO findings (see [Sustainability](#sustainability)).
 
 ## AI disclosure
 

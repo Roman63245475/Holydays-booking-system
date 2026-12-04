@@ -5,14 +5,22 @@
  * It is included in `src/index.html`.
  */
 
-import { StrictMode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {createBrowserRouter, RouterProvider} from "react-router";
 import LogInForm from "@/pages/LogInForm.tsx";
-import {Admin} from "@/pages/Admin.tsx";
-import {User} from "@/pages/User.tsx";
-import {Accountant} from "@/pages/Accountant.tsx";
-import {UserDetails} from "@/pages/UserDetails.tsx";
+
+// the role pages are loaded lazily: every user downloads only the code of the page they open, not the pages of
+// the other roles. the log in page is the start of every visit, so it stays in the main bundle
+const Admin = lazy(() => import("@/pages/Admin.tsx").then(m => ({default: m.Admin})));
+const User = lazy(() => import("@/pages/User.tsx").then(m => ({default: m.User})));
+const Accountant = lazy(() => import("@/pages/Accountant.tsx").then(m => ({default: m.Accountant})));
+const UserDetails = lazy(() => import("@/pages/UserDetails.tsx").then(m => ({default: m.UserDetails})));
+
+// shown while the code of a page is being downloaded
+function page(element: ReactNode) {
+    return <Suspense fallback={<div className="page-loading">Loading…</div>}>{element}</Suspense>;
+}
 
 const elem = document.getElementById("root")!;
 const app = (
@@ -23,23 +31,23 @@ const app = (
         },
         {
           path: '/admin_page',
-          element: <Admin/>
+          element: page(<Admin/>)
         },
         {
           path: '/admin_page/users/:id',
-          element: <UserDetails/>
+          element: page(<UserDetails/>)
         },
         {
             path: '/user_page',
-            element: <User/>
+            element: page(<User/>)
         },
         {
             path: '/accountant',
-            element: <Accountant />
+            element: page(<Accountant/>)
         },
         {
           path: '/accountant/users/:id',
-          element: <UserDetails/>
+          element: page(<UserDetails/>)
         }
     ])}/>
 );
