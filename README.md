@@ -337,6 +337,9 @@ But I could still miss some of them out. I was also never given the "correct ans
 David's perspective:
 I used AI for feedback to get a realistic approach/feedback for some of my practices/ideas and also to have mindmap before i start coding.I found really it helpful since I took the feedback as a learning opporunities. I used codex.
 
+Artem's perspective:
+I used AI (Gemini) mainly as a learning tool and a way to test my own skills. Whenever I ran into a problem I tried to think about it and come up with my own idea first, then asked AI for its thoughts to verify my reasoning and see if I missed anything.
+
 ### AI used for brainstorming
 
 Roman's perspective:
@@ -344,6 +347,9 @@ I would not say that I was using AI for brainshtorming, since for brainshtorming
 
 David's perspective:
 I would not say that i used AI for brainstorming, it was used when i already had an idea. The brainstorming was happening with the group in discord calls or messages
+
+Artem's perspective:
+I wouldn't say I used AI for brainstorming either. I usually came up with ideas on my own or during group discussions first and only used AI once I already had an idea in mind.
 
 ### AI used for generating text
 
