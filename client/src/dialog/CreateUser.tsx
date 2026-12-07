@@ -3,6 +3,7 @@ import {type ClientUser, type CreateUserDTO, Role, type ScheduleDTO, type Update
 import {errorText} from "@/api/errors.ts";
 import {userApi} from "../api/client.ts";
 import {fullTimeSchedule, ScheduleInputs} from "@/ScheduleInputs.tsx";
+import {roleName} from "@/roleName.ts";
 // all numeric values of the enum: [1, 2, 3]
 const roles = Object.values(Role).filter((v): v is Role => typeof v === "number");
 
@@ -102,7 +103,7 @@ export function CreateUser({submitted, setMenuOpen, user, setUser, existingRoles
                         <select value={role} disabled={isEdit} onChange={e => setRole(Number(e.target.value) as Role)}>
                             {roles.map(r => (
                                 <option key={r} value={r} disabled={!isEdit && r !== Role.User && existingRoles.includes(r)}>
-                                    {Role[r]}{!isEdit && r !== Role.User && existingRoles.includes(r) ? " (already exists)" : ""}
+                                    {roleName(r)}{!isEdit && r !== Role.User && existingRoles.includes(r) ? " (already exists)" : ""}
                                 </option>
                             ))}
                         </select>
@@ -116,7 +117,7 @@ export function CreateUser({submitted, setMenuOpen, user, setUser, existingRoles
                         </>
                     ) : (
                         <p className={"users-table__hint"}>
-                            {Role[role]} is a role account (a separate login), not an employee: it has no working schedule and no
+                            {roleName(role)} is a role account (a separate login), not an employee: it has no working schedule and no
                             holiday. The person has their own employee account for that.
                             {isEdit && " To hand the account over to another person, change its name, email and password."}
                         </p>

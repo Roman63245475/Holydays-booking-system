@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client.ts";
 import { errorText } from "@/api/errors.ts";
 import { HolidayBalance } from "@/HolidayBalance.tsx";
 import { HolidayHistory } from "@/HolidayHistory.tsx";
+import { roleName } from "@/roleName.ts";
 
 const DAYS: { name: string; start: keyof ScheduleDTO; end: keyof ScheduleDTO }[] = [
     { name: "Mon", start: "monday_start", end: "monday_end" },
@@ -74,7 +75,7 @@ export function UserDetails() {
                             <p className="ongoing-requests__subtitle">{user.email}</p>
                         </div>
                         <dl className="user-details__facts">
-                            <div><dt>Role</dt><dd>{user.role !== undefined ? Role[user.role] : "—"}</dd></div>
+                            <div><dt>Role</dt><dd>{roleName(user.role)}</dd></div>
                             <div><dt>Start date</dt><dd>{String(user.start_date ?? "—")}</dd></div>
                             {user.end_date && <div><dt>Last working day</dt><dd>{String(user.end_date)}</dd></div>}
                             <div><dt>Weekly hours</dt><dd>{(user.weekly_hours ?? 0).toFixed(2)} h</dd></div>

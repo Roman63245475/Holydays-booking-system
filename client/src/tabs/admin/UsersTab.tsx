@@ -5,6 +5,7 @@ import {userApi} from "../../api/client.ts"
 import {useEffect} from "react";
 import {Role, type ClientUser} from "../../api/Api.ts";
 import {LeavingDialog} from "@/dialog/LeavingDialog.tsx";
+import {roleName} from "@/roleName.ts";
 import {useNavigate} from "react-router";
 
 function formatDate(value?: Date | string): string {
@@ -90,7 +91,7 @@ function UsersTab({mode = "admin"}: {mode?: "admin" | "accountant"}){
                                 }}>
                                 <td>{user.name}</td>
                                 <td>{user.email}</td>
-                                <td>{user.role !== undefined ? Role[user.role] : "—"}</td>
+                                <td>{roleName(user.role)}</td>
                                 <td>{formatDate(user.start_date)}</td>
                                 <td>{user.end_date ? formatDate(user.end_date) : "—"}</td>
                                 <td>
