@@ -23,8 +23,11 @@ builder.Services.AddOpenApiDocument(document =>
     document.Title = "Holidays booking API";
 });
 
+// docker-compose, the tests and user secrets set connection_string; a deployment (Neon) sets DATABASE_URL instead
+var database_url = builder.Configuration["DATABASE_URL"];
 var connection_string = builder.Configuration.GetConnectionString("connection_string")
-    ?? throw new InvalidOperationException("Connection string 'connection_string' not found.");
+    ?? (string.IsNullOrEmpty(database_url) ? null : DatabaseConfiguration.FromUrl(database_url))
+    ?? throw new InvalidOperationException("Neither connection string 'connection_string' nor DATABASE_URL is set.");
 using var db = DatabaseConfiguration.Create(connection_string);
 DatabaseInitializer.Initialize(db);
 // all rule sets are kept in memory, calculations ask HolidayParameters for the rules of a date

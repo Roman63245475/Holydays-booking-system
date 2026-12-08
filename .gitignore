@@ -444,3 +444,4 @@ fabric.properties
 
 # Docker compose secrets
 .env
+.neon
