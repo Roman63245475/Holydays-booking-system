@@ -11,8 +11,8 @@
 # they are only for docker-compose and the tests, and they would win over DATABASE_URL / REDIS_URL.
 
 # replace with the name chosen in fly apps create
-app = "REPLACE-WITH-BACKEND-APP-NAME"
-primary_region = "ams"
+app = "holidays-booking-api"
+primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"

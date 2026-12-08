@@ -4,8 +4,8 @@
 # No secrets here.
 
 # replace with the name chosen in fly apps create
-app = "REPLACE-WITH-FRONTEND-APP-NAME"
-primary_region = "ams"
+app = "holidays-booking-system"
+primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"
@@ -13,7 +13,7 @@ primary_region = "ams"
 [env]
   # where src/index.ts forwards /backend/* to: the backend over Fly's private network (.internal = 6PN, both apps
   # must be in the same Fly organization). Not secret, and never sent to the browser. Replace the app name.
-  BACKEND_URL = "http://REPLACE-WITH-BACKEND-APP-NAME.internal:8080"
+  BACKEND_URL = "http://holidays-booking-api.internal:8080"
 
 [http_service]
   # Bun.serve in src/index.ts uses its default port 3000 on all interfaces
