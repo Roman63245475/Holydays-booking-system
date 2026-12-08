@@ -57,12 +57,15 @@ public class HolidayApiFactory : WebApplicationFactory<Program>
     public const string ADMIN_PASSWORD = "owner-password";
 
     private readonly string db_connection_string;
-    private readonly string redis_connection_string;
+    private readonly string? redis_connection_string;
+    private readonly string? redis_url;
 
-    public HolidayApiFactory(string db_connection_string, string redis_connection_string)
+    // redis_connection_string null = ConnectionStrings:redis not set (blanked), like a deployment that only has REDIS_URL
+    public HolidayApiFactory(string db_connection_string, string? redis_connection_string, string? redis_url = null)
     {
         this.db_connection_string = db_connection_string;
         this.redis_connection_string = redis_connection_string;
+        this.redis_url = redis_url;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -73,7 +76,9 @@ public class HolidayApiFactory : WebApplicationFactory<Program>
 
         // the same keys docker-compose sets as environment variables (ConnectionStrings__connection_string, ...)
         builder.UseSetting("ConnectionStrings:connection_string", db_connection_string);
-        builder.UseSetting("ConnectionStrings:redis", redis_connection_string);
+        // always set, also to "" (= not set), so a ConnectionStrings__redis / REDIS_URL of the machine can not leak in
+        builder.UseSetting("ConnectionStrings:redis", redis_connection_string ?? "");
+        builder.UseSetting("REDIS_URL", redis_url ?? "");
         builder.UseSetting("ADMIN_EMAIL", ADMIN_EMAIL);
         builder.UseSetting("ADMIN_PASSWORD", ADMIN_PASSWORD);
     }

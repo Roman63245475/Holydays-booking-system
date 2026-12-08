@@ -36,15 +36,24 @@ builder.Services.AddScoped<Database>(
     _ => DatabaseConfiguration.Create(connection_string)
 );
 
+// docker-compose and the tests set ConnectionStrings:redis; a deployment (Upstash) sets REDIS_URL instead.
+// ConnectionStrings:redis wins when both are set; an empty value counts as not set.
+// parsed ONCE here and not inside AddStackExchangeRedisCache, so a bad REDIS_URL stops the app at startup
+var redis_connection = builder.Configuration.GetConnectionString("redis");
+var redis_url = builder.Configuration["REDIS_URL"];
+StackExchange.Redis.ConfigurationOptions redis_options =
+    !string.IsNullOrEmpty(redis_connection) ? StackExchange.Redis.ConfigurationOptions.Parse(redis_connection)
+    : !string.IsNullOrEmpty(redis_url) ? RedisConfiguration.FromUrl(redis_url)
+    : StackExchange.Redis.ConfigurationOptions.Parse("localhost:6379");
+// the app starts (and keeps reconnecting in the background) even when Redis is down
+redis_options.AbortOnConnectFail = false;
+// fail fast when Redis is down instead of the 5 s defaults, a request then gets 503 quickly
+redis_options.ConnectTimeout = 2000;
+redis_options.SyncTimeout = 2000;
+redis_options.AsyncTimeout = 2000;
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    var redis_options = StackExchange.Redis.ConfigurationOptions.Parse(builder.Configuration.GetConnectionString("redis") ?? "localhost:6379");
-    // the app starts (and keeps reconnecting in the background) even when Redis is down
-    redis_options.AbortOnConnectFail = false;
-    // fail fast when Redis is down instead of the 5 s defaults, a request then gets 503 quickly
-    redis_options.ConnectTimeout = 2000;
-    redis_options.SyncTimeout = 2000;
-    redis_options.AsyncTimeout = 2000;
+    // the instance built above, not a new one
     options.ConfigurationOptions = redis_options;
     options.InstanceName = "MyApp:";
 });
