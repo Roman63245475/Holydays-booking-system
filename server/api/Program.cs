@@ -35,7 +35,14 @@ builder.Services.AddScoped<Database>(
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    options.Configuration = builder.Configuration.GetConnectionString("redis") ?? "localhost:6379";
+    var redis_options = StackExchange.Redis.ConfigurationOptions.Parse(builder.Configuration.GetConnectionString("redis") ?? "localhost:6379");
+    // the app starts (and keeps reconnecting in the background) even when Redis is down
+    redis_options.AbortOnConnectFail = false;
+    // fail fast when Redis is down instead of the 5 s defaults, a request then gets 503 quickly
+    redis_options.ConnectTimeout = 2000;
+    redis_options.SyncTimeout = 2000;
+    redis_options.AsyncTimeout = 2000;
+    options.ConfigurationOptions = redis_options;
     options.InstanceName = "MyApp:";
 });
 
@@ -116,6 +123,23 @@ app.UseCors("React");
 app.UseOpenApi();
 app.UseSwaggerUi();
 app.UseSession();
+// load the session from Redis before the controllers read it. A lazy load (Session.GetString) swallows Redis
+// errors and gives an EMPTY session, which would look like "not logged in" (401) instead of "Redis is down" (503).
+// Swagger is served before UseSession, so it keeps working without Redis
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await context.Session.LoadAsync(context.RequestAborted);
+    }
+    catch (Exception e) when (e is StackExchange.Redis.RedisException or StackExchange.Redis.RedisTimeoutException
+                              || (e is OperationCanceledException && !context.RequestAborted.IsCancellationRequested))
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        return;
+    }
+    await next(context);
+});
 app.MapControllers();
 app.Run();
 

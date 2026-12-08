@@ -30,6 +30,17 @@ public class LoginController: ControllerBase
         }
         HttpContext.Session.SetString("userId", login_user.id.ToString());
         HttpContext.Session.SetString("role", login_user.role.ToString());
+        try
+        {
+            // save now: the session middleware saves after the response and only logs a failure, so the user would
+            // get 200 and a cookie for a session that does not exist
+            await HttpContext.Session.CommitAsync(HttpContext.RequestAborted);
+        }
+        catch (Exception e) when (e is StackExchange.Redis.RedisException or StackExchange.Redis.RedisTimeoutException
+                                  || (e is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
         return Ok(new ClientUser{id = login_user.id, name = login_user.name, email = login_user.email, role = login_user.role});
     }
 
