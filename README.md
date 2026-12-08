@@ -2,7 +2,7 @@
 
 A web application for managing employee holiday balances and requests. Employees can view their holiday information, request or cancel leave, and request a transfer of unused hours. The accountant and system owner have workflows for reviewing requests and managing employee information. The application includes a simulated calendar so holiday accrual and request rules can be tested across dates.
 
-> **Deployment and assessment evidence:** the repository does not currently contain a confirmed public deployment URL. The deployment section below has explicit placeholders for the real links. Replace them before submitting; no live links or measurements are assumed here.
+> **Live deployment:** client at <https://holidays-booking-system.fly.dev>, API Swagger UI at <https://holidays-booking-api.fly.dev/swagger>. See [Deployment](#deployment).
 
 ## Contents
 
@@ -175,11 +175,32 @@ The project does not use GitHub Actions. The team was very strongly concentrated
 
 ## Deployment
 
-**Deployed client:** _Add the public client URL here._  
-**Deployed API Swagger UI:** _Add the public Swagger URL here._  
-**Deployed API OpenAPI document (optional):** _Add the direct OpenAPI JSON URL here._
+**Deployed client:** <https://holidays-booking-system.fly.dev>  
+**Deployed API Swagger UI:** <https://holidays-booking-api.fly.dev/swagger>  
+**Deployed API OpenAPI document:** <https://holidays-booking-api.fly.dev/swagger/v1/swagger.json>
 
-No deployment URL is recorded in this repository at the time this README was written. Do not publish placeholder values as live links. Before deployment, configure secrets, HTTPS, secure session cookies, production CORS origins, database backups, and monitoring. The Compose ports and local defaults above are for local development, not a production security configuration.
+The client and the API are deployed on [Fly.io](https://fly.io) as two separate apps, each from its own directory and its own `fly.toml` (`client/fly.toml`, `server/fly.toml`), in the Frankfurt region (`fra`):
+
+| Part | Fly app | Runs on |
+| --- | --- | --- |
+| Client (React, served by Bun) | `holidays-booking-system` | 1 machine, stopped when idle and started on the next request |
+| API (ASP.NET Core) | `holidays-booking-api` | 1 machine, always running |
+| PostgreSQL | — | [Neon](https://neon.tech) (managed), `eu-central-1` |
+| Redis (sessions) | — | [Upstash](https://upstash.com) (managed, TLS), `eu-central-1` |
+
+- The browser only talks to the client's origin. The client's Bun server forwards `/backend/*` to the API over Fly's private network (`http://holidays-booking-api.internal:8080`, set as `BACKEND_URL` in `client/fly.toml`), so no CORS is needed and the session cookie is first-party. The cookie is sent with the `Secure` and `HttpOnly` flags.
+- The API reads its connection details and the first admin from Fly secrets, never from the repository: `DATABASE_URL` (Neon), `REDIS_URL` (Upstash, `rediss://`), `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+- The ASP.NET Core Data Protection keys that encrypt the session cookie are kept on the API machine's local filesystem. The API therefore runs on exactly one machine, and every redeploy or restart of the API logs all users out.
+
+Deploy (from the repository root, with `flyctl` logged in):
+
+```bash
+fly secrets set -a holidays-booking-api DATABASE_URL='...' REDIS_URL='rediss://...' ADMIN_EMAIL='...' ADMIN_PASSWORD='...'
+cd server && fly deploy --ha=false   # --ha=false: one machine (see the Data Protection note above)
+cd ../client && fly deploy --ha=false
+```
+
+The Compose ports and local defaults described in [Run locally](#run-locally) are for local development only; the deployment does not use them.
 
 ## Project progress
 
@@ -269,10 +290,10 @@ The after audit was run with a newer Lighthouse version (it also shows the new "
 
 ### Further work
 
-- No deployed client or API URL is documented yet; add verified links when deployment is available.
+- Store the Data Protection keys outside the API machine (for example in Redis), so a redeploy no longer logs users out and the API can run on more than one machine.
 - The E2E tests currently use fixed test credentials. They are isolated and disposable, but a CI workflow should provision the test stack and ensure secrets/artifacts are handled appropriately.
 - `Tests/E2ETests/tests/example.spec.ts` is the Playwright starter example and visits `playwright.dev`; remove it or replace it with an application test so the E2E suite focuses on this product and does not depend on an external site.
-- The current browser-to-API port mapping uses the UI port (`3000` / `3001`) to choose an API port (`5232` / `5233`). A configurable API base URL would be cleaner for staging and production deployments.
+- Locally, the browser-to-API port mapping uses the UI port (`3000` / `3001`) to choose an API port (`5232` / `5233`); on any other host the client uses the `/backend` proxy. A configurable API base URL would be cleaner for further environments such as staging.
 - Add authorization tests for every sensitive endpoint and each role, including cross-user access attempts.
 - Add a GitHub Actions workflow (missed requirement, see [Continuous integration](#continuous-integration-github-actions)) that runs the .NET, frontend and Playwright tests on every push to `main` and on pull requests towards `main`.
 - Review production session-cookie settings, CORS origins, secret management, and database backup/restore procedures before a public deployment.
