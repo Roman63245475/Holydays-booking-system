@@ -1,8 +1,8 @@
 import {Api} from "./Api";
+import {apiBaseUrl} from "./baseUrl";
 
-// Keep the isolated E2E stack on its own API port so it can run beside local dev.
-const apiPort = window.location.port === "3001" ? "5233" : "5232";
-const baseUrl = `${window.location.protocol}//${window.location.hostname}:${apiPort}`;
+// localhost: the backend's port directly; a deployment: /backend through the Bun server (see baseUrl.ts)
+const baseUrl = apiBaseUrl(window.location);
 
 // thrown for every response that is not 2xx: the status and the response body as text
 // (the server sends error messages as plain text or JSON, see errorText in errors.ts)

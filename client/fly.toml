@@ -1,0 +1,42 @@
+# Fly.io app for the React frontend (client/), served by Bun.
+# Deploy from THIS directory (cd client && fly deploy): client/ is then the Docker build context,
+# the same context docker-compose uses (build: ./client).
+# No secrets here.
+
+# replace with the name chosen in fly apps create
+app = "REPLACE-WITH-FRONTEND-APP-NAME"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # where src/index.ts forwards /backend/* to: the backend over Fly's private network (.internal = 6PN, both apps
+  # must be in the same Fly organization). Not secret, and never sent to the browser. Replace the app name.
+  BACKEND_URL = "http://REPLACE-WITH-BACKEND-APP-NAME.internal:8080"
+
+[http_service]
+  # Bun.serve in src/index.ts uses its default port 3000 on all interfaces
+  internal_port = 3000
+  force_https = true
+  # the frontend keeps no state, so it may stop when idle and start again on the next request
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  # the SPA's index page (src/index.ts serves index.html for every unmatched route)
+  [[http_service.checks]]
+    method = "GET"
+    path = "/"
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

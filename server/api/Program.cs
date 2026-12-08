@@ -65,6 +65,15 @@ builder.Services.AddSession(options =>
     options.Cookie.Name = "MyApp.Session";
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
+    // Lax is enough: in a deployment the browser calls the API on its own origin (the frontend's /backend proxy),
+    // locally localhost:3000 and localhost:5232 are the same SITE (the port does not count)
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    // a deployment (server/fly.toml) sets SESSION_COOKIE_SECURE=true: the cookie is then only ever sent over HTTPS.
+    // Always and not SameAsRequest, because TLS ends at Fly's proxy and the app itself only sees plain HTTP.
+    // not set (docker-compose, tests): the default, a non-Secure cookie for http://localhost
+    options.Cookie.SecurePolicy = builder.Configuration.GetValue<bool>("SESSION_COOKIE_SECURE")
+        ? CookieSecurePolicy.Always
+        : CookieSecurePolicy.None;
 });
 builder.Services.AddScoped<LoginController>();
 builder.Services.AddScoped<LoginService>();
@@ -131,6 +140,8 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// only for local development and the E2E stack, where the browser calls the backend's port directly.
+// a deployment needs no CORS: the browser only talks to the frontend's origin, which proxies /backend to here
 app.UseCors("React");
 app.UseOpenApi();
 app.UseSwaggerUi();

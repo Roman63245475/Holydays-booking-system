@@ -1,0 +1,55 @@
+# Fly.io app for the ASP.NET Core backend (server/).
+# Deploy from THIS directory (cd server && fly deploy): server/ is then the Docker build context,
+# the same context docker-compose uses (build: ./server).
+#
+# Secrets are NOT in this file. Set them once with fly secrets set (see the deployment notes):
+#   DATABASE_URL    Neon connection URL
+#   REDIS_URL       Upstash URL (rediss://...)
+#   ADMIN_EMAIL     first admin, created on an empty database
+#   ADMIN_PASSWORD  (without it the default "admin" password would be used)
+# ConnectionStrings__connection_string and ConnectionStrings__redis are deliberately NOT set here:
+# they are only for docker-compose and the tests, and they would win over DATABASE_URL / REDIS_URL.
+
+# replace with the name chosen in fly apps create
+app = "REPLACE-WITH-BACKEND-APP-NAME"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # DateTime.Now (e.g. a new user's start date) must be Danish time, same as docker-compose
+  TZ = "Europe/Copenhagen"
+  # the aspnet image already listens on 8080 (ASPNETCORE_HTTP_PORTS); set explicitly so it matches internal_port
+  ASPNETCORE_HTTP_PORTS = "8080"
+  # the session cookie gets the Secure flag (the browser reaches the app only over HTTPS via the frontend)
+  SESSION_COOKIE_SECURE = "true"
+
+[http_service]
+  internal_port = 8080
+  # Fly terminates TLS; plain HTTP requests are redirected to HTTPS
+  force_https = true
+  # kept running: the Data Protection keys that encrypt the session cookie live only in the machine's filesystem,
+  # so a stopped/restarted machine logs everybody out (see the deployment notes before changing this)
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  # existing endpoint that needs neither Redis nor a session (RedisFailureTests relies on the same fact),
+  # so a Redis outage does not make Fly treat the machine as broken
+  [[http_service.checks]]
+    method = "GET"
+    path = "/swagger/v1/swagger.json"
+    # startup creates/updates the tables in Neon first (DatabaseInitializer), which can take a while on a cold Neon
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
